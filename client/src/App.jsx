@@ -1,25 +1,23 @@
-import { Routes, Route, Link, Navigate } from "react-router";
+import { Routes, Route, Navigate } from "react-router";
+import Navbar from "./components/Navbar.jsx";
+import Footer from "./components/Footer.jsx";
+import Home from "./pages/Home.jsx";
 import Signup from "./pages/Signup.jsx";
 import Booking from "./pages/Booking.jsx";
-import Logo from "./components/Logo.jsx";
-
 
 function App() {
   return (
     <div className="app">
-      <nav className="nav">
-       <Logo size={32} variant="dark" />
-        <div>
-          <Link to="/signup">Sign Up</Link>
-          <Link to="/booking">Booking</Link>
-        </div>
-      </nav>
+      <Navbar />
 
       <Routes>
-        <Route path="/" element={<Navigate to="/signup" />} />
+        <Route path="/" element={<Home />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/booking" element={<Booking />} />
+        <Route path="*" element={<Navigate to="/" />} />
       </Routes>
+
+      <Footer />
     </div>
   );
 }

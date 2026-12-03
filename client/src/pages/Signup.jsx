@@ -43,6 +43,7 @@ function Signup() {
   return (
     <div className="card">
       <h1>Create your account</h1>
+      <p className="muted">Book trusted home services in a few taps.</p>
 
       <form onSubmit={handleSubmit} noValidate>
         <label>
@@ -92,7 +93,7 @@ function Signup() {
           {errors.confirm && <small>{errors.confirm}</small>}
         </label>
 
-        <button type="submit">Sign Up</button>
+        <button type="submit" className="btn btn-dark">Sign up</button>
       </form>
     </div>
   );
