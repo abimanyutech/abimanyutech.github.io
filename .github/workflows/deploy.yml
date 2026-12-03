@@ -1,4 +1,4 @@
-name: Deploy to GitHub Pages
+name: Deploy client to GitHub Pages
 
 on:
   push:
@@ -12,25 +12,32 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - run: npm run build
-      # SPA fallback: GitHub Pages serves 404.html for unknown paths,
-      # so deep links like /bookingapp/some-page load the React app.
-      - run: cp dist/index.html dist/404.html
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build client
+        run: npm run build -w client
+
+      - name: SPA fallback
+        run: cp client/dist/index.html client/dist/404.html
+
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: client/dist
 
   deploy:
     needs: build
