@@ -1,13 +1,23 @@
 import { useState, useEffect } from "react";
 import { Link, useSearchParams } from "react-router";
 import { SERVICES as SERVICE_LIST } from "../data/services.js";
+import { useAuth } from "../auth/context.js";
+import BookingConfirmed from "../components/BookingConfirmed.jsx";
 
 const SERVICES = SERVICE_LIST.map((s) => s.name);
 const SLOTS = ["10:00 AM", "11:00 AM", "12:00 PM", "2:00 PM", "3:00 PM", "4:00 PM"];
 
+function loadBookings() {
+  try {
+    return JSON.parse(localStorage.getItem("bookings")) || [];
+  } catch {
+    return [];
+  }
+}
+
 function Booking() {
-  // The user saved by the Sign Up page
-  const user = JSON.parse(localStorage.getItem("user"));
+  // The logged-in user (from the server)
+  const { user, loading } = useAuth();
 
   // If we came from a "Book" button, e.g. /booking?service=Haircut%20at%20home
   const [searchParams] = useSearchParams();
@@ -18,10 +28,9 @@ function Booking() {
   );
   const [date, setDate] = useState("");
   const [slot, setSlot] = useState("");
-  const [bookings, setBookings] = useState(
-    () => JSON.parse(localStorage.getItem("bookings")) || []
-  );
-  const [message, setMessage] = useState("");
+  const [bookings, setBookings] = useState(loadBookings);
+  const [message, setMessage] = useState(""); // problems only, shown in red
+  const [confirmed, setConfirmed] = useState(null); // booking shown in the popup
 
   // Save bookings whenever they change, so they survive a refresh
   useEffect(() => {
@@ -75,28 +84,39 @@ function Booking() {
       setMessage("That slot is no longer available. Please pick another.");
       return;
     }
-    const newBooking = { id: Date.now(), service, date, slot, name: user.name };
+    const newBooking = { id: Date.now(), service, date, slot, userId: user.id, name: user.name };
     setBookings([...bookings, newBooking]);
     setSlot("");
-    setMessage(`Booked ${service} on ${date} at ${slot}.`);
+    setMessage("");
+    setConfirmed(newBooking);
   }
 
   function cancel(id) {
     setBookings(bookings.filter((b) => b.id !== id));
   }
 
-  // Nobody signed up yet: ask them to sign up first
+  if (loading) {
+    return <div className="card"><p className="muted">Loading…</p></div>;
+  }
+
+  // Not logged in: ask them to sign up or log in first
   if (!user) {
     return (
       <div className="card">
         <h1>Please sign up first</h1>
-        <p className="muted">Create a free account to book a service.</p>
-        <Link to="/signup" className="btn btn-dark">
-          Go to Sign up
-        </Link>
+        <p className="muted">Create a free account, or log in, to book a service.</p>
+        <div className="profile-actions">
+          <Link to="/signup" className="btn btn-dark">
+            Go to Sign up
+          </Link>
+          <Link to="/login">Log in</Link>
+        </div>
       </div>
     );
   }
+
+  // Only this user's bookings in the list (slots stay blocked for everyone)
+  const myBookings = bookings.filter((b) => b.userId === user.id);
 
   return (
     <div className="card">
@@ -141,13 +161,13 @@ function Booking() {
         <button type="submit" className="btn btn-accent">
           Confirm booking
         </button>
-        {message && <p className="message">{message}</p>}
+        {message && <small>{message}</small>}
       </form>
 
       <h2>Your bookings</h2>
-      {bookings.length === 0 && <p className="muted">No bookings yet.</p>}
+      {myBookings.length === 0 && <p className="muted">No bookings yet.</p>}
       <ul className="list">
-        {bookings.map((b) => (
+        {myBookings.map((b) => (
           <li key={b.id}>
             <span>
               {b.service} · {b.date} · {b.slot}
@@ -158,6 +178,10 @@ function Booking() {
           </li>
         ))}
       </ul>
+
+      {confirmed && (
+        <BookingConfirmed booking={confirmed} onClose={() => setConfirmed(null)} />
+      )}
     </div>
   );
 }

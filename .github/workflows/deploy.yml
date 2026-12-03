@@ -31,6 +31,10 @@ jobs:
 
       - name: Build client
         run: npm run build -w client
+        env:
+          # The API server's address, e.g. https://doorly-api.onrender.com
+          # Set it under repo Settings > Secrets and variables > Actions > Variables
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
 
       - name: SPA fallback
         run: cp client/dist/index.html client/dist/404.html

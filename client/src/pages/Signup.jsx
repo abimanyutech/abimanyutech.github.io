@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
+import { useAuth } from "../auth/context.js";
 
 function Signup() {
   const navigate = useNavigate();
+  const { signup } = useAuth();
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -10,34 +12,41 @@ function Signup() {
     confirm: "",
   });
   const [errors, setErrors] = useState({});
+  const [formError, setFormError] = useState("");
+  const [saving, setSaving] = useState(false);
 
   // One function updates any field, using the input's "name"
   function handleChange(e) {
     setForm({ ...form, [e.target.name]: e.target.value });
   }
 
-  // Validation rules (like $request->validate() in Laravel)
+  // Quick checks in the browser (the server checks again)
   function validate() {
     const err = {};
     if (!form.name.trim()) err.name = "Name is required";
     if (!/^\S+@\S+\.\S+$/.test(form.email)) err.email = "Enter a valid email";
-    if (form.password.length < 6) err.password = "At least 6 characters";
+    if (form.password.length < 8) err.password = "At least 8 characters";
     if (form.password !== form.confirm) err.confirm = "Passwords do not match";
     return err;
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     const err = validate();
     setErrors(err);
+    setFormError("");
     if (Object.keys(err).length > 0) return; // stop if any error
 
-    // For now, save the user in the browser (later: send to the API)
-    localStorage.setItem(
-      "user",
-      JSON.stringify({ name: form.name, email: form.email })
-    );
-    navigate("/booking");
+    setSaving(true);
+    try {
+      await signup({ name: form.name, email: form.email, password: form.password });
+      navigate("/profile");
+    } catch (apiErr) {
+      setErrors(apiErr.errors);
+      if (Object.keys(apiErr.errors).length === 0) setFormError(apiErr.message);
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -93,8 +102,15 @@ function Signup() {
           {errors.confirm && <small>{errors.confirm}</small>}
         </label>
 
-        <button type="submit" className="btn btn-dark">Sign up</button>
+        {formError && <small>{formError}</small>}
+        <button type="submit" className="btn btn-dark" disabled={saving}>
+          {saving ? "Creating account…" : "Sign up"}
+        </button>
       </form>
+
+      <p className="muted switch-auth">
+        Already have an account? <Link to="/login">Log in</Link>
+      </p>
     </div>
   );
 }
