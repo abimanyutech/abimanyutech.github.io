@@ -7,6 +7,10 @@ import authRoutes from "./auth.js";
 const app = express();
 const PORT = process.env.PORT || 5001;
 
+// On Render the app sits behind one proxy: trust it so the rate limiter
+// sees each visitor's real IP instead of the proxy's
+app.set("trust proxy", 1);
+
 app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:5173" }));
 app.use(express.json());
 

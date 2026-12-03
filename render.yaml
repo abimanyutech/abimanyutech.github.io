@@ -1,0 +1,23 @@
+# Render Blueprint for the Doorly API server.
+# In Render: New > Blueprint > pick this repo. Render reads this file.
+services:
+  - type: web
+    name: doorly-api
+    runtime: node
+    region: singapore # same region as the Neon database
+    plan: free
+    rootDir: server
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: CLIENT_URL
+        value: https://abimanyutech.github.io
+      # Render asks for this when the Blueprint is created: paste the Neon string
+      - key: DATABASE_URL
+        sync: false
+      # Render makes a new random secret for production
+      - key: JWT_SECRET
+        generateValue: true
